@@ -365,6 +365,28 @@ CUSTOM_CSS = """
         font-weight: 700;
     }
 
+    .email-copy-list {
+        width: 100%;
+        min-height: 118px;
+        padding: 12px 14px;
+        border: 1px solid #dbe3e5;
+        border-radius: 10px;
+        background: #f8fafb;
+        color: #253c42;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 1rem;
+        font-weight: 650;
+        line-height: 1.75;
+        resize: vertical;
+        box-sizing: border-box;
+        white-space: pre;
+    }
+
+    .email-copy-list:focus {
+        outline: 1px solid #789a94;
+        border-color: #789a94;
+    }
+
     .email-type {
         color: #68797e;
         font-size: 0.84rem;
@@ -1942,74 +1964,26 @@ def render_result_card(result: SearchResult) -> None:
     emails = result_emails(result)
 
     if emails:
-        status_html = (
-            f'<span class="status-found">{escape_text(result.result)}</span>'
+        email_list = "\n".join(email for email, _email_type, _source, _method in emails)
+        email_html = (
+            '<textarea class="email-copy-list" readonly '
+            'onclick="this.select();" '
+            'aria-label="Email по приоритетности">'
+            f"{escape_text(email_list)}"
+            "</textarea>"
         )
     elif result.contact_form == "Да":
-        status_html = '<span class="status-form">Форма заполнения</span>'
-    else:
-        status_html = '<span class="status-missing">Не найден</span>'
-
-    email_html = ""
-
-    for index, (email, email_type, source, method) in enumerate(emails, start=1):
-        source_part = ""
-        if source:
-            safe_source = escape_text(source)
-            if source.startswith(("http://", "https://")):
-                source_part = (
-                    f'<div class="email-type">'
-                    f'{escape_text(method)} · '
-                    f'<a href="{safe_source}" target="_blank">источник</a>'
-                    f"</div>"
-                )
-            else:
-                source_part = (
-                    f'<div class="email-type">'
-                    f'{escape_text(method)} · {safe_source}'
-                    f"</div>"
-                )
-
-        email_html += (
-            '<div class="email-line">'
-            f'<span class="email-number">{index}.</span>'
-            f'<span class="email-value">{escape_text(email)}</span>'
-            f'<div class="email-type">{escape_text(email_type)}</div>'
-            f"{source_part}"
-            "</div>"
-        )
-
-    if not email_html:
         email_html = (
             '<div class="email-line">'
-            f"{status_html}"
+            '<span class="status-form">Найдена только контактная форма</span>'
             "</div>"
         )
-
-    extra_links = []
-
-    if result.contact_form_url:
-        extra_links.append(
-            f'<a class="small-link" href="{escape_text(result.contact_form_url)}" '
-            f'target="_blank">Открыть форму</a>'
+    else:
+        email_html = (
+            '<div class="email-line">'
+            '<span class="status-missing">Email не найден</span>'
+            "</div>"
         )
-    if result.advertising_page:
-        extra_links.append(
-            f'<a class="small-link" href="{escape_text(result.advertising_page)}" '
-            f'target="_blank">Advertising / Partnership</a>'
-        )
-    if result.contact_page:
-        extra_links.append(
-            f'<a class="small-link" href="{escape_text(result.contact_page)}" '
-            f'target="_blank">Contact page</a>'
-        )
-    if result.linkedin:
-        extra_links.append(
-            f'<a class="small-link" href="{escape_text(result.linkedin)}" '
-            f'target="_blank">LinkedIn</a>'
-        )
-
-    links_html = " &nbsp;·&nbsp; ".join(extra_links)
 
     st.markdown(
         f"""
@@ -2027,7 +2001,6 @@ def render_result_card(result: SearchResult) -> None:
                 Hunter: {escape_text(result.hunter_used)}
             </div>
             {email_html}
-            <div style="margin-top:10px;">{links_html}</div>
         </div>
         """,
         unsafe_allow_html=True,
